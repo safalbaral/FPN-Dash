@@ -14,6 +14,17 @@ export default function Index() {
         title="Volunteer Sign Up"
         onPress={() => router.push("/volunteer-signup")}
       />
+      <AppButton
+        title="Volunteer Dashboard"
+        onPress={() => router.push("/volunteer-dashboard")}
+        style={{ marginTop: 16 }}
+      />
+      {/* quick link for testing the new page */}
+      <AppButton
+        title="Confirm Delivery (test)"
+        onPress={() => router.push("/confirm-delivery")}
+        style={{ marginTop: 16 }}
+      />
     </View>
   );
 }
