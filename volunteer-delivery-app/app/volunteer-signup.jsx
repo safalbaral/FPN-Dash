@@ -1,21 +1,22 @@
 import { useState } from "react";
-import { supabase } from "../services/supabase";
 import {
   KeyboardAvoidingView,
   Platform,
   ScrollView,
-  StyleSheet,
   Text,
   TextInput,
   View,
 } from "react-native";
 import AppButton from "../components/AppButton";
-import { theme } from "../theme";
-
-const digitsOnly = (value = "") => value.replace(/\D/g, "");
-const isValidEmail = (value = "") =>
-  /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.trim());
-const isValidZip = (value = "") => /^\d{5}$/.test(value.trim());
+import { styles } from "../styles/volunteerSignUpSignIn.styles";
+import {
+  buildInitialValues,
+  digitsOnly,
+  isValidEmail,
+  isValidZip,
+  validateFieldSet,
+} from "../validators/volunteerValidators";
+import { supabase } from "../lib/supabase";
 
 const FIELDS = [
   {
@@ -91,36 +92,10 @@ const FIELDS = [
   },
 ];
 
-// For the two stage sign-up flow
 const STEP_ONE_KEYS = ["firstName", "lastName", "phone", "email", "zip"];
 const STEP_TWO_KEYS = ["username", "password", "confirmPassword"];
 
-const INITIAL_VALUES = Object.fromEntries(
-  FIELDS.map((field) => [field.key, ""]),
-);
-
-const validateFields = (keys, values) => {
-  const nextErrors = {};
-
-  FIELDS.filter((field) => keys.includes(field.key)).forEach((field) => {
-    const value = String(values[field.key] ?? "");
-    const trimmedValue = value.trim();
-
-    if (field.required && !trimmedValue) {
-      nextErrors[field.key] = `${field.label} is required.`;
-      return;
-    }
-
-    if (trimmedValue && field.validate) {
-      const validationError = field.validate(value, values);
-      if (validationError) {
-        nextErrors[field.key] = validationError;
-      }
-    }
-  });
-
-  return nextErrors;
-};
+const INITIAL_VALUES = buildInitialValues(FIELDS);
 
 export default function VolunteerSignupScreen() {
   const [formValues, setFormValues] = useState(INITIAL_VALUES);
@@ -129,35 +104,27 @@ export default function VolunteerSignupScreen() {
   const [step, setStep] = useState(1);
 
   const handleChange = (field, value) => {
-    setFormValues((prev) => ({
-      ...prev,
-      [field]: value,
-    }));
-
+    setFormValues((prev) => ({ ...prev, [field]: value }));
     setErrors((prev) => {
-      if (!prev[field]) {
-        return prev;
-      }
-
+      if (!prev[field]) return prev;
       const next = { ...prev };
       delete next[field];
       return next;
     });
-
-    if (submitState === "success") {
-      setSubmitState("idle");
-    }
+    if (submitState === "success") setSubmitState("idle");
   };
 
   const handleNext = () => {
-    const nextErrors = validateFields(STEP_ONE_KEYS, formValues);
-
+    const nextErrors = validateFieldSet({
+      fields: FIELDS,
+      values: formValues,
+      keys: STEP_ONE_KEYS,
+    });
     if (Object.keys(nextErrors).length > 0) {
       setErrors(nextErrors);
       setSubmitState("idle");
       return;
     }
-
     setErrors({});
     setSubmitState("idle");
     setStep(2);
@@ -170,55 +137,58 @@ export default function VolunteerSignupScreen() {
   };
 
   const handleSubmit = async () => {
-    const nextErrors = validateFields(STEP_TWO_KEYS, formValues);
+    const nextErrors = validateFieldSet({
+      fields: FIELDS,
+      values: formValues,
+      keys: STEP_TWO_KEYS,
+    });
     if (Object.keys(nextErrors).length > 0) {
       setErrors(nextErrors);
+      setSubmitState("idle");
+      return;
+    }
+
+    setSubmitState("loading");
+
+    // 1. Create auth user
+    const { data: authData, error: authError } = await supabase.auth.signUp({
+      email: formValues.email,
+      password: formValues.password,
+    });
+
+    if (authError) {
+      setErrors({ general: authError.message });
+      setSubmitState("idle");
+      return;
+    }
+
+    const uid = authData.user?.id;
+
+    // 2. Insert into volunteers table
+    const { error: insertError } = await supabase.from("volunteers").insert({
+      uid,
+      first_name: formValues.firstName,
+      last_name: formValues.lastName,
+      phone_number: formValues.phone,
+      email: formValues.email,
+      zip: formValues.zip,
+      username: formValues.username,
+      is_volunteer: true,
+    });
+
+    if (insertError) {
+      setErrors({ general: insertError.message });
+      setSubmitState("idle");
       return;
     }
 
     setErrors({});
-    setSubmitState("submitting");
-
-    try {
-      // 1. Create auth user
-      const { data: authData, error: authError } = await supabase.auth.signUp({
-        email: formValues.email,
-        password: formValues.password,
-      });
-
-      if (authError) {
-        setErrors({ email: authError.message });
-        setSubmitState("idle");
-        return;
-      }
-
-      // 2. Insert volunteer profile
-      const { error: profileError } = await supabase.from("volunteers").insert({
-        uid: authData.user.id,
-        first_name: formValues.firstName,
-        last_name: formValues.lastName,
-        phone_number: formValues.phone,
-        email: formValues.email,
-        zip: formValues.zip,
-        username: formValues.username,
-      });
-
-      if (profileError) {
-        setErrors({ username: profileError.message });
-        setSubmitState("idle");
-        return;
-      }
-
-      setSubmitState("success");
-    } catch (err) {
-      setErrors({ email: "Something went wrong. Please try again." });
-      setSubmitState("idle");
-    }
+    setSubmitState("success");
   };
 
   const visibleKeys = step === 1 ? STEP_ONE_KEYS : STEP_TWO_KEYS;
   const visibleFields = FIELDS.filter((field) =>
-    visibleKeys.includes(field.key),
+    visibleKeys.includes(field.key)
   );
 
   return (
@@ -233,9 +203,14 @@ export default function VolunteerSignupScreen() {
         {submitState === "success" ? (
           <View style={styles.successBanner}>
             <Text style={styles.successText}>
-              Volunteer sign-up details look good. You can continue to next
-              onboarding steps.
+              Account created! Welcome aboard.
             </Text>
+          </View>
+        ) : null}
+
+        {errors.general ? (
+          <View style={styles.errorBanner}>
+            <Text style={styles.errorText}>{errors.general}</Text>
           </View>
         ) : null}
 
@@ -283,8 +258,9 @@ export default function VolunteerSignupScreen() {
               style={[styles.actionButton, styles.backButton]}
             />
             <AppButton
-              title="Create Volunteer Account"
+              title={submitState === "loading" ? "Creating..." : "Create Volunteer Account"}
               onPress={handleSubmit}
+              disabled={submitState === "loading"}
               style={styles.actionButton}
             />
           </View>
@@ -293,84 +269,3 @@ export default function VolunteerSignupScreen() {
     </KeyboardAvoidingView>
   );
 }
-
-const styles = StyleSheet.create({
-  screen: {
-    flex: 1,
-    backgroundColor: theme.colors.background,
-  },
-  content: {
-    paddingHorizontal: 20,
-    paddingTop: 16,
-    paddingBottom: 40,
-  },
-  successBanner: {
-    backgroundColor: theme.colors.successBg,
-    borderWidth: 1,
-    borderColor: theme.colors.successBorder,
-    borderRadius: theme.radius.md,
-    padding: 12,
-    marginBottom: 16,
-  },
-  successText: {
-    color: theme.colors.successText,
-    fontSize: 14,
-    lineHeight: 20,
-  },
-  title: {
-    fontSize: 28,
-    fontWeight: "700",
-    color: theme.colors.text,
-    marginBottom: 6,
-  },
-  subtitle: {
-    fontSize: 15,
-    color: theme.colors.mutedText,
-    marginBottom: 6,
-  },
-  stepHint: {
-    fontSize: 15,
-    color: theme.colors.mutedText,
-    marginBottom: 22,
-  },
-  fieldWrapper: {
-    marginBottom: 14,
-  },
-  label: {
-    color: theme.colors.labelText,
-    fontSize: 14,
-    marginBottom: 6,
-    fontWeight: "600",
-  },
-  input: {
-    borderWidth: 1,
-    borderColor: theme.colors.border,
-    borderRadius: theme.radius.md,
-    backgroundColor: theme.colors.background,
-    paddingHorizontal: 12,
-    paddingVertical: 11,
-    fontSize: 15,
-    color: theme.colors.text,
-  },
-  inputError: {
-    borderColor: theme.colors.danger,
-  },
-  errorText: {
-    marginTop: 6,
-    color: theme.colors.errorText,
-    fontSize: 13,
-  },
-  submitButton: {
-    marginTop: 12,
-  },
-  stepTwoActions: {
-    marginTop: 12,
-    flexDirection: "row",
-  },
-  actionButton: {
-    flex: 1,
-  },
-  backButton: {
-    marginRight: 10,
-  },
-});
