@@ -22,6 +22,7 @@ export default function Index() {
         onPress={() => router.push("/volunteer_login_flow/volunteer-two-step")}
         style={styles.button}
       />
+
     </View>
   );
 }
