@@ -1,6 +1,7 @@
 [
   {
     "phone": "5550000001",
+    "dob": "01/03/2000",
     "firstName": "Demo",
     "lastName": "Household03",
     "address": {
@@ -12,11 +13,12 @@
     }
   },
   {
-    "phone": "5550000002",
+    "phone": "1234567890",
+    "dob": "01/01/2001",
     "firstName": "Demo",
-    "lastName": "Household04",
+    "lastName": "Household01",
     "address": {
-      "line1": "104 Example Lane",
+      "line1": "101 Example Lane",
       "line2": "",
       "city": "Example City",
       "state": "OH",
@@ -25,6 +27,7 @@
   },
   {
     "phone": "5550000003",
+    "dob": "01/05/2000",
     "firstName": "Demo",
     "lastName": "Household05",
     "address": {
@@ -37,6 +40,7 @@
   },
   {
     "phone": "5550000004",
+    "dob": "01/06/2000",
     "firstName": "Demo",
     "lastName": "Household06",
     "address": {
@@ -49,6 +53,7 @@
   },
   {
     "phone": "5550000005",
+    "dob": "01/07/2000",
     "firstName": "Demo",
     "lastName": "Household07",
     "address": {
