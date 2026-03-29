@@ -1,0 +1,67 @@
+[
+  {
+    "phone": "5550000001",
+    "dob": "01/03/2000",
+    "firstName": "Demo",
+    "lastName": "Household03",
+    "address": {
+      "line1": "103 Example Lane",
+      "line2": "",
+      "city": "Example City",
+      "state": "OH",
+      "zip": "00000"
+    }
+  },
+  {
+    "phone": "1234567890",
+    "dob": "01/01/2001",
+    "firstName": "Demo",
+    "lastName": "Household01",
+    "address": {
+      "line1": "101 Example Lane",
+      "line2": "",
+      "city": "Example City",
+      "state": "OH",
+      "zip": "00000"
+    }
+  },
+  {
+    "phone": "5550000003",
+    "dob": "01/05/2000",
+    "firstName": "Demo",
+    "lastName": "Household05",
+    "address": {
+      "line1": "105 Example Lane",
+      "line2": "",
+      "city": "Example City",
+      "state": "OH",
+      "zip": "00000"
+    }
+  },
+  {
+    "phone": "5550000004",
+    "dob": "01/06/2000",
+    "firstName": "Demo",
+    "lastName": "Household06",
+    "address": {
+      "line1": "106 Example Lane",
+      "line2": "",
+      "city": "Example City",
+      "state": "OH",
+      "zip": "00000"
+    }
+  },
+  {
+    "phone": "5550000005",
+    "dob": "01/07/2000",
+    "firstName": "Demo",
+    "lastName": "Household07",
+    "address": {
+      "line1": "107 Example Lane",
+      "line2": "",
+      "city": "Example City",
+      "state": "OH",
+      "zip": "00000"
+    }
+  }
+]
