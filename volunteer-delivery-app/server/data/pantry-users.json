@@ -76,5 +76,18 @@
       "state": "OH",
       "zip": "00000"
     }
+  },
+  {
+    "phone": "2025550182",
+    "dob": "01/09/2000",
+    "firstName": "Demo",
+    "lastName": "Household09",
+    "address": {
+      "line1": "109 Example Lane",
+      "line2": "",
+      "city": "Example City",
+      "state": "OH",
+      "zip": "00000"
+    }
   }
 ]
