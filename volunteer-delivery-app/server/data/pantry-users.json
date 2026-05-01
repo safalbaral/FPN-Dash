@@ -101,6 +101,18 @@
       "city": "Example City",
       "state": "OH",
       "zip": "00000"
+    },
+  {
+    "phone": "2025550181",
+    "dob": "01/08/2000",
+    "firstName": "Demo",
+    "lastName": "Household08",
+    "address": {
+      "line1": "108 Example Lane",
+      "line2": "",
+      "city": "Example City",
+      "state": "OH",
+      "zip": "00000"
     }
   }
 ]
